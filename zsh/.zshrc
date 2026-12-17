@@ -1,11 +1,3 @@
-# CodeWhisperer pre block. Keep at the top of this file.
-[[ -f "${HOME}/Library/Application Support/codewhisperer/shell/zshrc.pre.zsh" ]] && builtin source "${HOME}/Library/Application Support/codewhisperer/shell/zshrc.pre.zsh"
-# Enable Powerlevel10k instant prompt. Should stay close to the top of ~/.zshrc.
-# Initialization code that may require console input (password prompts, [y/n]
-# confirmations, etc.) must go above this block; everything else may go below.
-if [[ -r "${XDG_CACHE_HOME:-$HOME/.cache}/p10k-instant-prompt-${(%):-%n}.zsh" ]]; then
-  source "${XDG_CACHE_HOME:-$HOME/.cache}/p10k-instant-prompt-${(%):-%n}.zsh"
-fi
 
 # If you come from bash you might have to change your $PATH.
 # export PATH=$HOME/bin:/usr/local/bin:$PATH
@@ -17,7 +9,7 @@ export ZSH="$HOME/.oh-my-zsh"
 # load a random theme each time oh-my-zsh is loaded, in which case,
 # to know which specific one was loaded, run: echo $RANDOM_THEME
 # See https://github.com/ohmyzsh/ohmyzsh/wiki/Themes
-ZSH_THEME="powerlevel10k/powerlevel10k"
+ZSH_THEME="agnoster"
 
 # Set list of themes to pick from when loading at random
 # Setting this variable when ZSH_THEME=random will cause zsh to load
@@ -79,11 +71,15 @@ ZSH_THEME="powerlevel10k/powerlevel10k"
 # Custom plugins may be added to $ZSH_CUSTOM/plugins/
 # Example format: plugins=(rails git textmate ruby lighthouse)
 # Add wisely, as too many plugins slow down shell startup.
+
 plugins=(
+    fast-syntax-highlighting
     zsh-autosuggestions
     git
+    web-search
+    copyfile
+    copybuffer
 )
-
 fpath+=${ZSH_CUSTOM:-${ZSH:-~/.oh-my-zsh}/custom}/plugins/zsh-completions/src
 
 source $ZSH/oh-my-zsh.sh
@@ -93,7 +89,7 @@ source $ZSH/oh-my-zsh.sh
 # export MANPATH="/usr/local/man:$MANPATH"
 
 # You may need to manually set your language environment
-# export LANG=en_US.UTF-8
+export LANG=en_US.UTF-8
 
 # Preferred editor for local and remote sessions
 # if [[ -n $SSH_CONNECTION ]]; then
@@ -114,33 +110,53 @@ source $ZSH/oh-my-zsh.sh
 # alias zshconfig="mate ~/.zshrc"
 # alias ohmyzsh="mate ~/.oh-my-zsh"
 
-# To customize prompt, run `p10k configure` or edit ~/.p10k.zsh.
-[[ ! -f ~/.p10k.zsh ]] || source ~/.p10k.zsh
+
 export PATH=/opt/homebrew/bin:$PATH
-source /Users/vladbibire/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh
+
+# echo 'export PATH="$(brew --prefix)/opt/python@3/libexec/bin:$PATH"' >> ~/.zshrc
 
 export NVM_DIR="$HOME/.nvm"
-[ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"  # This loads nvm
-[ -s "$NVM_DIR/bash_completion" ] && \. "$NVM_DIR/bash_completion"  # This loads nvm bash_completion
+[ -d "$NVM_DIR" ] || mkdir -p "$NVM_DIR"
+NVM_BREW_DIR="/opt/homebrew/opt/nvm"
+[ -s "$NVM_BREW_DIR/nvm.sh" ] && \. "$NVM_BREW_DIR/nvm.sh"  # This loads nvm (Homebrew)
+[ -s "$NVM_BREW_DIR/etc/bash_completion.d/nvm" ] && \. "$NVM_BREW_DIR/etc/bash_completion.d/nvm"  # nvm completion
 
-export JAVA_HOME=/Library/Java/JavaVirtualMachines/jdk-11.0.2.jdk/Contents/Home
-export ANDROID_HOME=~/Library/Android/Sdk
+prompt_context() {
+  # Custom (Random emoji)
+  # emojis=("⚡️" "🔥" "💀" "👑" "😎" "🐸" "🐵" "🦄" "🌈" "🍻" "🚀" "💡" "🎉" "🔑" "🇹🇭" "🚦" "🌙")
+  emojis=("🏠")
+  RAND_EMOJI_N=$(( $RANDOM % ${#emojis[@]} + 1))
+  prompt_segment black default "${emojis[$RAND_EMOJI_N]} "
+}
+
+# export JAVA_HOME=/Library/Java/JavaVirtualMachines/jdk-11.0.2.jdk/Contents/Home
+export JAVA_HOME="$(/usr/libexec/java_home -v 17 2>/dev/null)"
+export ANDROID_HOME=~/Library/Android/sdk
 export PATH=$PATH:$ANDROID_HOME/emulator
 export PATH=$PATH:$ANDROID_HOME/tools
 export PATH=$PATH:$ANDROID_HOME/tools/bin
 export PATH=$PATH:$ANDROID_HOME/platform-tools
-export JAVA_HOME=$(/usr/libexec/java_home)
-export JAVA_HOME=$(/usr/libexec/java_home)
 
 alias showI="defaults write com.apple.finder CreateDesktop true; killall Finder"
 alias hideI="defaults write com.apple.finder CreateDesktop false; killall Finder"
-alias config='/usr/bin/git --git-dir=/Users/vladbibire/.cfg/ --work-tree=/Users/vladbibire'
-alias vim="nvim"
-alias 3sc="cd 3sidedcube"
-alias cf='cd "$(fd --type d --exclude "{.git,.idea,.vscode,.sass-cache,node_modules,build,tmp}" | fzf)"'
-alias vf='nvim "$(fd --type d --exclude "{.git,.idea,.vscode,.sass-cache,node_modules,build,tmp}" | fzf)"'
-
-
+# Secrets live in ~/.secrets (not in this repo), e.g. export IQM_DB_URL="postgresql://..."
+[ -f "$HOME/.secrets" ] && source "$HOME/.secrets"
+iqm-backup() {
+  [ -z "$IQM_DB_URL" ] && { echo "Set IQM_DB_URL in ~/.secrets"; return 1; }
+  cd "$HOME/Library/CloudStorage/"GoogleDrive-*"/My Drive/Unthinkable/IQMeals/backups/db_backups" && \
+    pg_dump "$IQM_DB_URL" --no-owner --no-privileges --clean --if-exists > production_$(date +%d_%m_%Y).sql && open . && cd
+}
+alias config="/usr/bin/git --git-dir=$HOME/.cfg/ --work-tree=$HOME"
+alias ut="cd && cd untklabs"
+alias 3sc="cd && cd 3sidedcube"
+alias ps="cd && cd personal"
+alias gas="cd && cd gasto-resto"
+alias itp="cd && cd itp-services"
+alias f='cd "$(fd --type d --exclude "{.git,.idea,.vscode,.sass-cache,node_modules,build,tmp}" | fzf)"'
+alias v='nvim "$(fd --type d --exclude "{.git,.idea,.vscode,.sass-cache,node_modules,build,tmp}" | fzf)"'
+alias zshrc='cd && nvim ~/.zshrc'
+alias nvimrc='cd && cd .config/nvim && nvim .'
+alias zed="open -a /Applications/Zed.app -n"
 
 setopt autocd
 
@@ -153,3 +169,30 @@ zstyle ':completion:*' matcher-list '' \
   'r:[^[:alpha:]]||[[:alpha:]]=** r:|=* m:{a-z\-}={A-Z\_}' \
   'r:|?=** m:{a-z\-}={A-Z\_}'
 
+export PATH="/opt/homebrew/opt/postgresql@16/bin:$PATH"
+
+# bun completions
+[ -s "$HOME/.bun/_bun" ] && source "$HOME/.bun/_bun"
+
+# VS Code `code` CLI
+export PATH="$PATH:/Applications/Visual Studio Code.app/Contents/Resources/app/bin"
+
+# Android: use JDK 17 if installed
+[ -z "$JAVA_HOME" ] && [ -d /Library/Java/JavaVirtualMachines/zulu-17.jdk ] && export JAVA_HOME=/Library/Java/JavaVirtualMachines/zulu-17.jdk/Contents/Home
+
+# bun
+export BUN_INSTALL="$HOME/.bun"
+export PATH="$BUN_INSTALL/bin:$PATH"
+
+# Added by Windsurf
+[ -d "$HOME/.codeium/windsurf/bin" ] && export PATH="$HOME/.codeium/windsurf/bin:$PATH"
+[ -f "$HOME/.deno/env" ] && . "$HOME/.deno/env"
+
+export PATH="$HOME/.local/bin:$PATH"
+
+# opencode
+[ -d "$HOME/.opencode/bin" ] && export PATH="$HOME/.opencode/bin:$PATH"
+
+# python (pyenv)
+export PYENV_ROOT="$HOME/.pyenv"
+command -v pyenv >/dev/null && eval "$(pyenv init - zsh)"
